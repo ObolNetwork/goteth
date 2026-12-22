@@ -3,6 +3,7 @@ package clientapi
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/attestantio/go-eth2-client/http"
@@ -35,6 +36,7 @@ type APIClient struct {
 	blocksBook     *utils.RoutineBook // Book to track what is being downloaded through the CL API: blocks
 	txBook         *utils.RoutineBook // Book to track what is being downloaded through the EL API: transactions
 	receiptMetrics *receiptMetrics
+	genesis        atomic.Pointer[time.Time] // cached genesis time, used to tell head blocks apart
 }
 
 func NewAPIClient(ctx context.Context, bnEndpoint string, bnApiKey string, cfAccessClientID string, cfAccessClientSecret string, maxRequestRetries int, options ...APIClientOption) (*APIClient, error) {
@@ -137,7 +139,7 @@ func WithPromMetrics(metrics *prom_metrics.PrometheusMetrics) APIClientOption {
 	}
 }
 
-func (s APIClient) ActiveReqNum() int {
+func (s *APIClient) ActiveReqNum() int {
 
 	return s.blocksBook.ActivePages() + s.statesBook.ActivePages() + s.txBook.ActivePages()
 }
